@@ -54,7 +54,7 @@ Python, Pandas, scikit-learn, DVC, MLflow, FastAPI, pytest, Docker, GitHub Actio
 
 ## Development Status
 
-Project initialization in progress. Components will be added and verified by the respective team members.
+Data validation and cleaning completed by Tanika Vashisht; model, service and deployment integration in progress by teammates.
 
 ## Submission
 
