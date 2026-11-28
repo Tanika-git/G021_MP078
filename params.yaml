@@ -1,0 +1,16 @@
+data:
+  raw_train_path: data/raw/train.csv
+  raw_later_path: data/raw/later.csv
+  raw_holdout_path: data/raw/holdout_features.csv
+
+training:
+  test_size: 0.2
+  random_state: 42
+  cv_folds: 5
+  model_output_path: models/model.joblib
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  experiment_name: mp078-nagpur-bike-price
+  registered_model_name: mp078-bike-price-predictor
+  champion_alias: champion
