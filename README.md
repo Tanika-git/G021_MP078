@@ -12,9 +12,9 @@ The pipeline covers data validation, cleaning, version control, model training, 
 
 | Name | Enrollment Number |
 |---|---|
-| Shubham Sharma | S24CSEU0534 |
 | Tanika Vashisht | S24CSEU2131 |
 | Anshika | S24CSEU2136 |
+| Shubham Sharma | S24CSEU0534 |
 | Vishal | S24CSEU2058 |
 
 **Faculty:** Dr. Amit Soni  
