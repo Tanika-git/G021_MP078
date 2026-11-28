@@ -14,7 +14,7 @@ data_issues:
   unit_mixup:
     present: true
     column: km_driven           # the column recorded in a different unit
-    group_value: central      # the value of city_zone whose rows are affected
+    group_value: Central      # the value of city_zone whose rows are affected
     factor: 0.001           # wrong value = right value x factor
   sentinel_value:
     present: false
