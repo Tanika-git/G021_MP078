@@ -93,14 +93,27 @@ The investigations were implemented in `src/mp078/data_checks.py`, and the repor
 
 ![Stage 1 duplicate-record investigation confirming 47 extra rows](docs/images/stage1-duplicates.png)
 
-<img width="346" height="112" alt="image" src="https://github.com/user-attachments/assets/93bbc8d2-4113-4112-9a12-5423e8148e86" />
+**4. Data Cleaning Verification Results.** The cleaning process reduces the training dataset from 1,047 records to 1,000, removes the leakage column, corrects Central-zone mileage values, and passes all cleaning verification checks.
 
+<img width="346" height="112" alt="image" src="https://github.com/user-attachments/assets/93bbc8d2-4113-4112-9a12-5423e8148e86" />
 
 ### Cleaning decisions and model inputs
 
 The preprocessing workflow removes exact duplicates, corrects the affected Central-zone mileage values, and excludes `final_price_from_rc_transfer` to avoid target leakage. The final model uses eight input features: `age_years`, `km_driven`, `engine_cc`, `owners`, `service_records`, `accidents`, `brand_tier`, and `city_zone`; the target remains `resale_thousand_rs`.
 
 The detailed seven-check investigation remains reproducible from `src/mp078/data_checks.py`, rather than relying on screenshots alone.
+
+<img width="346" height="112" alt="image" src="https://github.com/user-attachments/assets/93bbc8d2-4113-4112-9a12-5423e8148e86" />
+
+
+<img width="257" height="50" alt="image" src="https://github.com/user-attachments/assets/d5b97c74-22fe-4ba2-9ad4-c9d591e65d99" /> --- duplicate rows!
+
+<img width="248" height="207" alt="image" src="https://github.com/user-attachments/assets/ed6eb55c-b06a-47de-a9b8-8309856219fc" /> ---- unit mixup!
+
+<img width="673" height="416" alt="image" src="https://github.com/user-attachments/assets/8f13697c-54a2-466e-9b2a-093a8f365cba" />--- leakage! 
+
+
+
 
 ## Stage 2: Cleaning, Training & MLflow Tracking
 
