@@ -56,7 +56,8 @@ Python, Pandas, scikit-learn, DVC, MLflow, FastAPI, pytest, Docker, GitHub Actio
 
 - **Stage 1 (Completed — Tanika Vashisht):** DVC setup, data quality checks (`src/mp078/data_checks.py`), initial cleaning rules, and Stage 1 `reports/findings.yaml` entries.
 - **Stage 2 (Completed — Anshika):** Reproducible data cleaning & feature extraction (`src/mp078/cleaning.py`), scikit-learn regression training pipeline (`src/mp078/train.py`), MLflow experiment tracking & model registry (`src/mp078/mlflow_tracking.py`, `mlflow.db`), `params.yaml`, pinned `requirements.txt`, saved v1 artifact (`models/model.joblib`), and unit/integration tests (`tests/`).
-- **Stages 3 & 4:** Service, containerization, CI/CD, Kubernetes, monitoring, retraining, and holdout predictions in progress by teammates.
+- **Stage 3 (Completed — Shubham Sharma):** FastAPI prediction service (`app/main.py`), client input validation schema, structured JSON logging, Docker containerization (`Dockerfile`, `.dockerignore`), GitHub Actions CI pipeline (`.github/workflows/ci.yml`), and Kubernetes deployment/service configs (`k8s/`).
+- **Stage 4 (Completed — Vishal):** Population Stability Index (PSI) drift detection (`src/mp078/monitoring.py`), v1 group-wise evaluation on `later.csv`, chronological 70/30 time-based retraining of v2 (`src/mp078/retrain.py`), v1 vs v2 check-set comparison (24.37% MAE reduction), MLflow `@champion` alias promotion to version 2, holdout predictions (`predictions/holdout_predictions.csv`), and full test suite verification (`tests/test_monitoring.py`, `tests/test_retrain.py`).
 
 ## Stage 2: Cleaning, Training & MLflow Tracking
 
@@ -121,6 +122,92 @@ Input DataFrames passed to `model.predict(...)` must contain the eight columns i
 
 ```bash
 pytest -v
+```
+
+## Stage 4: Monitoring, Retraining, Promotion & Holdout Predictions
+
+### 1. Population Stability Index (PSI) Drift Monitoring
+
+Comparing cleaned `train.csv` ($n=1,000$) to cleaned `later.csv` ($n=300$) across all six numeric features using 10 equal-width bins and smoothing epsilon $\epsilon = 10^{-4}$ (following P13 methodology):
+
+$$\text{PSI} = \sum_{i=1}^{10} (A_i - E_i) \times \ln\left(\frac{A_i}{E_i}\right)$$
+
+| Numeric Feature | 10-Bin PSI Value | Drift Status | Note |
+|---|---:|---|---|
+| **`age_years`** | **`7.8738`** | **Severe Drift** ($\text{PSI} \ge 0.25$) | Shifted from $[0.5, 15.0]$ in train to $[8.3, 22.7]$ in later |
+| **`km_driven`** | `0.0358` | Stable ($\text{PSI} < 0.10$) | Consistent distribution |
+| **`engine_cc`** | `0.0322` | Stable ($\text{PSI} < 0.10$) | Consistent distribution |
+| **`owners`** | `0.0227` | Stable ($\text{PSI} < 0.10$) | Consistent distribution |
+| **`service_records`** | `0.0482` | Stable ($\text{PSI} < 0.10$) | Consistent distribution |
+| **`accidents`** | `0.0158` | Stable ($\text{PSI} < 0.10$) | Consistent distribution |
+
+- **Most Drifted Feature:** **`age_years`**
+
+Run drift monitoring independently:
+```bash
+# PowerShell
+$env:PYTHONPATH="src"; python -m mp078.monitoring
+
+# Bash
+PYTHONPATH=src python -m mp078.monitoring
+```
+
+### 2. v1 Group-Wise Evaluation (`later.csv`)
+
+The v1 champion model was evaluated on cleaned `later.csv` ($n=300$) with the leakage column `final_price_from_rc_transfer` excluded and the actual target `resale_thousand_rs` evaluated:
+
+| Segment | Sample Count ($n$) | Measured MAE (thousand Rs) |
+|---|---:|---:|
+| **Overall `later.csv`** | 300 | **12.1306** |
+| **Zone: `Central`** | 68 | 8.5348 |
+| **Zone: `North`** | 164 | 11.6451 |
+| **Zone: `South`** | 68 | **16.8973** |
+
+- **Worst Served Group:** **`South`** (MAE = 16.8973 thousand Rs).
+
+### 3. Chronological Retraining & Model Comparison
+
+1. **Chronological Splitting**: Cleaned `later.csv` was sorted by date (`mergesort`) into:
+   - **First 70% ($n=210$, July 1 to August 11, 2026)**: Combined with cleaned `train.csv` ($n=1,000$) to yield 1,210 training records for v2.
+   - **Final 30% ($n=90$, August 11 to August 31, 2026)**: Isolated evaluation check set. Zero records overlap between training and check sets.
+2. **Model v2 Architecture**: Retrained using exact architectural parity with v1 (`Ridge(alpha=1.0)` with median imputation, `StandardScaler`, and `OneHotEncoder`).
+3. **Check-Set Evaluation (Identical 90 Records)**:
+   - **v1 MAE on check set:** **`12.0381`** thousand Rs
+   - **v2 MAE on check set:** **`9.1042`** thousand Rs
+   - **Absolute MAE reduction:** **`2.9339`** thousand Rs
+   - **Relative improvement:** **`24.37%`**
+4. **Promotion Decision**:
+   - Promotion threshold: $\ge 5.00\%$ MAE improvement.
+   - Condition satisfied: $24.37\% \ge 5.00\%$.
+   - **Decision: `promote`**.
+   - Model v2 was registered as version 2 under `mp078-bike-price-predictor` in MLflow and assigned the **`@champion`** alias.
+   - The production artifact at `models/model.joblib` was updated with the promoted v2 pipeline.
+
+Run full retraining and promotion pipeline:
+```bash
+# PowerShell
+$env:PYTHONPATH="src"; python -m mp078.retrain
+
+# Bash
+PYTHONPATH=src python -m mp078.retrain
+```
+
+### 4. Holdout Predictions
+
+Predictions were generated by loading the active `@champion` model from MLflow and predicting all 250 records from `data/raw/holdout_features.csv`:
+- **Output file:** `predictions/holdout_predictions.csv`
+- **Format:** Exactly 250 rows plus header (`record_id,prediction`), 0 nulls, matching original record order.
+
+### 5. Running the Complete Test Suite
+
+The repository contains 25 automated tests covering API validation, data cleaning, MLflow tracking, PSI calculation, chronological splitting, group-wise evaluation, promotion rules, and holdout output integrity:
+
+```bash
+# PowerShell
+$env:PYTHONPATH="src"; python -m pytest -v
+
+# Bash
+PYTHONPATH=src python -m pytest -v
 ```
 
 ## Submission

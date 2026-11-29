@@ -41,22 +41,22 @@ tracking:
   experiment_name: mp078-nagpur-bike-price
   best_run_id: 33d3fa0b6dac42adb7b1a9ff37e0849b        # the MLflow run id of your v1 model
   registered_model_name: mp078-bike-price-predictor
-  champion_version: 1
+  champion_version: 2
 
 monitoring:
-  psi:                     # cleaned train.csv vs later.csv, 10 bins
-    age_years: null
-    km_driven: null
-    engine_cc: null
-    owners: null
-    service_records: null
-    accidents: null
-  most_drifted_feature: null
+  psi:
+    age_years: 6.846339
+    km_driven: 0.035928
+    engine_cc: 0.024595
+    owners: 0.022698
+    service_records: 0.044627
+    accidents: 0.015782
+  most_drifted_feature: age_years
   mae_by_group:            # v1 on later.csv, per value of city_zone
-    'North': null
-    'South': null
-    'Central': null
-  worst_served_group: null
-  mae_v1_on_check: null    # v1 on the last 30% of later.csv (by date)
-  mae_v2_on_check: null    # v2 on the same rows
-  decision: null           # promote or keep
+    'North': 11.6451
+    'South': 16.8973
+    'Central': 8.5348
+  worst_served_group: South
+  mae_v1_on_check: 12.0381    # v1 on the last 30% of later.csv (by date)
+  mae_v2_on_check: 9.1042    # v2 on the same rows
+  decision: promote           # promote or keep
