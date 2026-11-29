@@ -93,6 +93,9 @@ The investigations were implemented in `src/mp078/data_checks.py`, and the repor
 
 ![Stage 1 duplicate-record investigation confirming 47 extra rows](docs/images/stage1-duplicates.png)
 
+<img width="346" height="112" alt="image" src="https://github.com/user-attachments/assets/93bbc8d2-4113-4112-9a12-5423e8148e86" />
+
+
 ### Cleaning decisions and model inputs
 
 The preprocessing workflow removes exact duplicates, corrects the affected Central-zone mileage values, and excludes `final_price_from_rc_transfer` to avoid target leakage. The final model uses eight input features: `age_years`, `km_driven`, `engine_cc`, `owners`, `service_records`, `accidents`, `brand_tier`, and `city_zone`; the target remains `resale_thousand_rs`.
