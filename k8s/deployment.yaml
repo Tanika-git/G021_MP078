@@ -1,0 +1,34 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mp078-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: mp078-api
+  template:
+    metadata:
+      labels:
+        app: mp078-api
+    spec:
+      containers:
+        - name: mp078-api
+          image: mp078-api:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 2
