@@ -114,13 +114,72 @@ def test_evaluate_model_by_group():
     assert results["worst_served_group"] in ["North", "South", "Central"]
 
 
-def test_load_champion_model_from_mlflow():
-    # Test loading actual @champion model from repository mlflow.db
-    model, version, run_id = load_champion_model_from_mlflow(
-        tracking_uri="sqlite:///mlflow.db",
-        model_name="mp078-bike-price-predictor",
-        alias="champion",
-    )
-    assert model is not None
-    assert version in ["1", "2"]
-    assert hasattr(model, "predict")
+def test_load_champion_model_from_mlflow(tmp_path):
+    import mlflow
+    from sklearn.dummy import DummyRegressor
+
+    # Save existing MLflow configuration.
+    old_tracking_uri = mlflow.get_tracking_uri()
+    old_registry_uri = mlflow.get_registry_uri()
+
+    # Create an isolated temporary MLflow database.
+    tracking_uri = f"sqlite:///{(tmp_path / 'test_mlflow.db').as_posix()}"
+
+    try:
+        mlflow.set_tracking_uri(tracking_uri)
+        mlflow.set_registry_uri(tracking_uri)
+        mlflow.set_experiment("test-monitoring")
+
+        model_name = "test-bike-price-predictor"
+
+        # Create and train a small test model.
+        model = DummyRegressor(strategy="mean")
+        model.fit([[1], [2], [3]], [10, 20, 30])
+
+        # Log the model.
+        with mlflow.start_run() as run:
+            mlflow.sklearn.log_model(
+                sk_model=model,
+                artifact_path="model",
+            )
+            run_id = run.info.run_id
+
+        # Register the model.
+        model_uri = f"runs:/{run_id}/model"
+        registered = mlflow.register_model(
+            model_uri=model_uri,
+            name=model_name,
+        )
+
+        # Assign the champion alias.
+        client = mlflow.tracking.MlflowClient(
+            tracking_uri=tracking_uri,
+            registry_uri=tracking_uri,
+        )
+
+        client.set_registered_model_alias(
+            model_name,
+            "champion",
+            registered.version,
+        )
+
+        # Test the actual project loading function.
+        loaded_model, version, loaded_run_id = (
+            load_champion_model_from_mlflow(
+                tracking_uri=tracking_uri,
+                model_name=model_name,
+                alias="champion",
+            )
+        )
+
+        assert loaded_model is not None
+        assert str(version) == str(registered.version)
+        assert loaded_run_id == run_id
+
+        predictions = loaded_model.predict([[4]])
+        assert len(predictions) == 1
+
+    finally:
+        # Restore previous MLflow configuration.
+        mlflow.set_tracking_uri(old_tracking_uri)
+        mlflow.set_registry_uri(old_registry_uri)

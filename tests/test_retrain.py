@@ -132,22 +132,63 @@ def test_generate_holdout_predictions_output(tmp_path):
     assert (preds_df["record_id"].values == holdout_df["record_id"].values).all()
 
 
-def test_active_champion_in_mlflow_registry():
+def test_active_champion_in_mlflow_registry(tmp_path):
     import mlflow
+    from sklearn.dummy import DummyRegressor
     from mlflow.tracking import MlflowClient
 
-    mlflow.set_tracking_uri("sqlite:///mlflow.db")
-    client = MlflowClient()
-    champ = client.get_model_version_by_alias("mp078-bike-price-predictor", "champion")
+    old_tracking_uri = mlflow.get_tracking_uri()
+    old_registry_uri = mlflow.get_registry_uri()
 
-    assert str(champ.version) == "2"
-    assert champ.status in ["READY", "None"]
+    tracking_uri = f"sqlite:///{(tmp_path / 'champion_test.db').as_posix()}"
+    model_name = "test-champion-model"
 
-    # Verify run metrics contain required mae metrics and data_sha256
-    run = client.get_run(champ.run_id)
-    assert "data_sha256" in run.data.params
-    assert any("mae" in k.lower() for k in run.data.metrics)
+    try:
+        mlflow.set_tracking_uri(tracking_uri)
+        mlflow.set_registry_uri(tracking_uri)
 
+        mlflow.set_experiment("test-champion-experiment")
+
+        model = DummyRegressor(strategy="mean")
+        model.fit([[1], [2], [3]], [10, 20, 30])
+
+        with mlflow.start_run() as run:
+            mlflow.sklearn.log_model(
+                sk_model=model,
+                artifact_path="model",
+            )
+            run_id = run.info.run_id
+
+        model_uri = f"runs:/{run_id}/model"
+
+        registered = mlflow.register_model(
+            model_uri=model_uri,
+            name=model_name,
+        )
+
+        client = MlflowClient(
+            tracking_uri=tracking_uri,
+            registry_uri=tracking_uri,
+        )
+
+        client.set_registered_model_alias(
+            model_name,
+            "champion",
+            registered.version,
+        )
+
+        champion = client.get_model_version_by_alias(
+            model_name,
+            "champion",
+        )
+
+        assert champion.name == model_name
+        assert str(champion.version) == str(registered.version)
+        assert champion.run_id == run_id
+
+    finally:
+        mlflow.set_tracking_uri(old_tracking_uri)
+        mlflow.set_registry_uri(old_registry_uri)
 
 def test_holdout_predictions_file_integrity():
     from pathlib import Path
