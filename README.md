@@ -54,9 +54,7 @@ Python, Pandas, scikit-learn, DVC, MLflow, FastAPI, pytest, Docker, GitHub Actio
 
 ## Development Status
 
-- **Stage 1 (Completed — Tanika Vashisht):** Established the shared GitHub repository and DVC tracking for the original datasets. Implemented the seven data-quality investigations in `src/mp078/data_checks.py`, identified 47 duplicate records, a Central-zone mileage unit inconsistency, and the post-sale target-leakage column, and documented the verified findings in `reports/findings.yaml`. Developed the initial cleaning rules and coordinated project integration through pull-request reviews, CI checks, and final artifact verification.
-
-- **Stage 1 (Completed — Tanika Vashisht):** Set up the shared GitHub repository and DVC tracking of the original datasets. Implemented the seven data-quality investigations in `src/mp078/data_checks.py`, identifying 47 duplicate records, a Central-zone mileage unit mismatch, and the post-sale target-leakage column. Documented results in `reports/findings.yaml`, developed initial cleaning rules, and coordinated PR reviews, CI investigation, and integration checks.
+- **Stage 1 (Completed — Tanika Vashisht):** Established the shared GitHub repository and DVC tracking for the original datasets. Implemented the seven data-quality investigations in `src/mp078/data_checks.py`, Identified 47 duplicate records, Central-zone mileage unit inconsistency, the post-sale target-leakage column. Documented the verified findings in `reports/findings.yaml`. Developed the initial cleaning rules. Coordinated project integration through pull-request reviews, CI checks, and final artifact verification.
 - **Stage 2 (Completed — Anshika):** Reproducible data cleaning & feature extraction (`src/mp078/cleaning.py`), scikit-learn regression training pipeline (`src/mp078/train.py`), MLflow experiment tracking & model registry (`src/mp078/mlflow_tracking.py`, `mlflow.db`), `params.yaml`, pinned `requirements.txt`, saved v1 artifact (`models/model.joblib`), and unit/integration tests (`tests/`).
 - **Stage 3 (Completed — Shubham Sharma):** FastAPI prediction service (`app/main.py`), client input validation schema, structured JSON logging, Docker containerization (`Dockerfile`, `.dockerignore`), GitHub Actions CI pipeline (`.github/workflows/ci.yml`), and Kubernetes deployment/service configs (`k8s/`).
 - **Stage 4 (Completed — Vishal):** Population Stability Index (PSI) drift detection (`src/mp078/monitoring.py`), v1 group-wise evaluation on `later.csv`, chronological 70/30 time-based retraining of v2 (`src/mp078/retrain.py`), v1 vs v2 check-set comparison (24.37% MAE reduction), MLflow `@champion` alias promotion to version 2, holdout predictions (`predictions/holdout_predictions.csv`), and full test suite verification (`tests/test_monitoring.py`, `tests/test_retrain.py`).
@@ -89,13 +87,16 @@ I implemented the initial data-quality investigation in `src/mp078/data_checks.p
 
 <img width="673" height="416" alt="image" src="https://github.com/user-attachments/assets/8f13697c-54a2-466e-9b2a-093a8f365cba" /> 
 
+
 **2. Mileage-unit check.** The median `km_driven` value is 46.02 for Central, compared with 48,152 for North and 42,724 for South. This indicates the Central-zone mileage values are recorded on a different scale and require conversion to kilometres.
 
 <img width="248" height="207" alt="image" src="https://github.com/user-attachments/assets/ed6eb55c-b06a-47de-a9b8-8309856219fc" />
 
+
 **3. Duplicate-row check.** The original dataset contains 47 extra exact duplicates. Removing them reduces the training dataset from 1,047 to 1,000 records.
 
 <img width="257" height="50" alt="image" src="https://github.com/user-attachments/assets/d5b97c74-22fe-4ba2-9ad4-c9d591e65d99" /> 
+
 
 ### Cleaning decisions and model inputs
 
@@ -107,60 +108,8 @@ The resulting prediction pipeline uses eight features: `age_years`, `km_driven`,
 
 <img width="346" height="112" alt="image" src="https://github.com/user-attachments/assets/93bbc8d2-4113-4112-9a12-5423e8148e86" />
 
+
 The seven-check investigation can be reproduced using `src/mp078/data_checks.py`. The corresponding results are documented in `reports/findings.yaml`, providing evidence beyond the screenshots.
-## Stage 1: Data Quality Investigation and DVC
-
-### Dataset version tracking
-
-The original `train.csv` and `later.csv` are tracked through `data/raw/train.csv.dvc` and `data/raw/later.csv.dvc`; the raw CSVs themselves are excluded from Git. DVC metadata records their content hashes. Recovering the raw files on another machine still requires access to the original datasets or configured DVC storage.
-
-### Findings from all seven checks
-
-The investigations were implemented in `src/mp078/data_checks.py`, and the reported results are recorded in `reports/findings.yaml`.
-
-| Issue | Found? | Evidence / conclusion |
-|---|---|---|
-| Leaking column | Yes | `final_price_from_rc_transfer` is post-sale information and is strongly correlated with the target. |
-| Unit mix-up | Yes | Central-zone `km_driven` values were recorded in thousands of kilometres and require conversion to kilometres (`× 1000`). |
-| Sentinel values | No | No qualifying sentinel-value issue was identified. |
-| Duplicate rows | Yes | 47 extra exact duplicate records. |
-| Stuck sensor | No | No qualifying stuck-sensor issue identified. |
-| Target typos | No | No qualifying target typo issue identified. |
-| Spelling variants | No | No relevant spelling-variant issue identified. |
-
-### Evidence from the original investigation
-
-**1. Leakage check.** The suspected post-sale feature is absent from prediction-time inputs and has a very high correlation with the resale target; it must not be used as a model feature.
-
-![Stage 1 leakage investigation output, showing the post-sale column and target correlation](docs/images/stage1-leakage.png)
-
-**2. Mileage-unit check.** The Central-zone median for `km_driven` is `46.02`, compared with `48,152` for North and `42,724` for South. This supports the identified scale mismatch.
-
-![Stage 1 mileage unit comparison across city zones](docs/images/stage1-mileage.png)
-
-**3. Duplicate-row check.** The original dataset contains 47 extra exact duplicates. Removing them gives 1,000 cleaned records from 1,047 original records.
-
-![Stage 1 duplicate-record investigation confirming 47 extra rows](docs/images/stage1-duplicates.png)
-
-**4. Data Cleaning Verification Results.** The cleaning process reduces the training dataset from 1,047 records to 1,000, removes the leakage column, corrects Central-zone mileage values, and passes all cleaning verification checks.
-
-<img width="346" height="112" alt="image" src="https://github.com/user-attachments/assets/93bbc8d2-4113-4112-9a12-5423e8148e86" />
-
-### Cleaning decisions and model inputs
-
-The preprocessing workflow removes exact duplicates, corrects the affected Central-zone mileage values, and excludes `final_price_from_rc_transfer` to avoid target leakage. The final model uses eight input features: `age_years`, `km_driven`, `engine_cc`, `owners`, `service_records`, `accidents`, `brand_tier`, and `city_zone`; the target remains `resale_thousand_rs`.
-
-The detailed seven-check investigation remains reproducible from `src/mp078/data_checks.py`, rather than relying on screenshots alone.
-
-<img width="346" height="112" alt="image" src="https://github.com/user-attachments/assets/93bbc8d2-4113-4112-9a12-5423e8148e86" />
-
-
-<img width="257" height="50" alt="image" src="https://github.com/user-attachments/assets/d5b97c74-22fe-4ba2-9ad4-c9d591e65d99" /> --- duplicate rows!
-
-<img width="248" height="207" alt="image" src="https://github.com/user-attachments/assets/ed6eb55c-b06a-47de-a9b8-8309856219fc" /> ---- unit mixup!
-
-<img width="673" height="416" alt="image" src="https://github.com/user-attachments/assets/8f13697c-54a2-466e-9b2a-093a8f365cba" /> --- leakage! 
-
 
 ## Stage 2: Cleaning, Training & MLflow Tracking
 
